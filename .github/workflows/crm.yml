@@ -1,0 +1,53 @@
+name: CRM integration
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  crm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: pip install -r apps/api/requirements-dev.txt
+      - run: python -m pytest apps/api && python -m ruff check apps/api
+      - run: npx --yes supabase@2 start -x storage-api,imgproxy,studio,edge-runtime,logflare,vector,realtime,supavisor
+      - run: npx --yes supabase@2 db reset --local && npx --yes supabase@2 test db
+      - name: Set up two temporary local Auth users
+        shell: bash
+        run: |
+          set -eu
+          eval "$(npx --yes supabase@2 status -o env 2>/dev/null)"
+          for agent in one two; do
+            password="$(openssl rand -hex 20)"
+            email="agent-$agent@local.example"
+            curl -fsS -o /dev/null -X POST "$API_URL/auth/v1/admin/users" \
+              -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+              -H "Content-Type: application/json" \
+              -d "$(jq -nc --arg email "$email" --arg password "$password" '{email:$email,password:$password,email_confirm:true}')"
+            prefix=CRM_TEST
+            if [ "$agent" = two ]; then prefix=CRM_SECOND; fi
+            echo "::add-mask::$password"
+            echo "${prefix}_EMAIL=$email" >> "$GITHUB_ENV"
+            echo "${prefix}_PASSWORD=$password" >> "$GITHUB_ENV"
+          done
+          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+      - run: npm run lint && npm run build && npm run typecheck
+      - run: npx playwright install --with-deps chromium --only-shell
+      - name: Test the signed-in workspace
+        run: |
+          python -m uvicorn app.main:app --app-dir apps/api --port 8000 &
+          npm run test:e2e

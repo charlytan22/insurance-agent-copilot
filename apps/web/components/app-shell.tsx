@@ -19,6 +19,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const drawer = useRef<HTMLDialogElement>(null);
   const active = navigation.find(({ href }) => href === "/" ? pathname === "/" : pathname.startsWith(href + "/") || pathname === href);
 
+  if (pathname.startsWith("/workspace")) {
+    return <div className="workspace"><header className="topbar"><Link className="brand" href="/workspace"><ShieldCheck aria-hidden="true"/> Copilot</Link><Link href="/">Demo sintetis</Link></header>
+      <main className="content" id="main-content">{children}</main></div>;
+  }
+
   const sidebar = (
     <>
       <Link className="brand" href="/" onClick={() => drawer.current?.close()}>
@@ -26,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <span><strong>Copilot</strong><small>Insurance CRM</small></span>
       </Link>
       <nav aria-label="Navigasi utama" className="nav-links">
+        <Link className="nav-link" href="/workspace" onClick={() => drawer.current?.close()}><ShieldCheck size={18}/>Workspace agen</Link>
         {navigation.map(({ href, label, icon: Icon }) => (
           <Link
             aria-current={active?.href === href ? "page" : undefined}
