@@ -1,0 +1,14 @@
+{
+  "name": "insurance-agent-copilot",
+  "private": true,
+  "workspaces": ["apps/web"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "npm run dev -w @copilot/web",
+    "build": "npm run build -w @copilot/web",
+    "start": "npm run start -w @copilot/web",
+    "lint": "npm run lint -w @copilot/web",
+    "typecheck": "npm run typecheck -w @copilot/web",
+    "test:e2e": "npm run test:e2e -w @copilot/web"
+  }
+}
