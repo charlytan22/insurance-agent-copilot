@@ -9,7 +9,7 @@ on conflict (id) do nothing;
 insert into public.agent_profiles (id, timezone) values
     ('00000000-0000-4000-8000-000000000001', 'Asia/Jakarta'),
     ('00000000-0000-4000-8000-000000000002', 'UTC')
-on conflict (id) do nothing;
+on conflict (id) do update set timezone = excluded.timezone;
 
 insert into public.leads (id, agent_id, display_name, stage, archived_at) values
     ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'Nadia Aruna', 'in_discussion', null),

@@ -17,7 +17,7 @@ Open [localhost:3000](http://localhost:3000). The Next.js app reads local sample
 
 ## What I've built so far
 
-The dashboard, lead search, and interaction history work on desktop and mobile. The other navigation items open preview pages. My next step is to let an agent sign in, save a lead, and mark a follow-up complete. AI drafts and scheduled reminders come later. Agents will review drafts and send WhatsApp messages themselves.
+Choose **Workspace agen** to sign in to the connected CRM. Create a lead, record a call, schedule a follow-up, then mark it complete and refresh. You can edit, search and archive leads, read archived histories, and reschedule or cancel open tasks. The workspace shows deadlines in the browser time zone captured at sign-in. The original dashboard remains available as a synthetic demo. AI drafts and scheduled reminders come later. Agents will review drafts and send WhatsApp messages themselves.
 
 I wrote the database schema separately so I could test what happens when two agents have leads in the same database. Each interaction references both the lead and its owner. That way, a note belonging to one agent can't be attached to another agent's lead. The [architecture diagrams](docs/architecture.md) show those relationships, and the [PRD](docs/PRD.md) covers the planned workflow.
 
@@ -31,7 +31,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir apps/api --reload --port 8000
 ```
 
-The API currently exposes a health check. Open [the health endpoint](http://localhost:8000/health) and look for `{"status":"ok"}`, or open [the API docs](http://localhost:8000/docs).
+FastAPI checks the session with Supabase Auth and forwards the same user token to PostgREST for CRM reads and writes. Open [the health endpoint](http://localhost:8000/health) and look for `{"status":"ok"}`, or open [the API docs](http://localhost:8000/docs).
 
 ## Try the database locally
 
@@ -42,6 +42,10 @@ npm.cmd exec --yes --package=supabase -- supabase start
 npm.cmd exec --yes --package=supabase -- supabase db reset --local
 npm.cmd exec --yes --package=supabase -- supabase test db
 ```
+
+To connect the workspace, apply both migrations in order. In local Supabase Studio, create a confirmed email/password user under Authentication. Create a second test account to check that each agent sees only their own records. The database provisions each agent profile automatically.
+
+Copy `apps/web/.env.example` to `apps/web/.env.local`. Fill in the Supabase URL and publishable key. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the FastAPI terminal for the same project. Restart both processes, open `/workspace` and sign in. Next.js stores the access token in an HTTP-only cookie and asks for sign-in again when it expires. Use HTTPS for a production deployment.
 
 The web, API, and automation directories each include an optional `.env.example`. Keep the LLM key and reminder secret on the server when configuring those integrations.
 
@@ -65,3 +69,5 @@ Playwright starts the production build on port 3100. Set `PLAYWRIGHT_PORT` to us
 For the first release, the build, lint, type check, eight HTTP route checks, and API health test passed on Windows. All three Playwright tests passed twice, including keyboard navigation at a 375 px viewport width. Ruff and the six Mermaid diagrams also passed their checks.
 
 I tested the migration, ran the seed twice, and checked 13 database assertions on embedded PostgreSQL 19 with simulated Supabase Auth. Running the pgTAP suite on the full Supabase PostgreSQL 17 stack is still pending.
+
+For the connected CRM browser test, start FastAPI and supply two dedicated accounts in a disposable Supabase test project. Set `CRM_TEST_EMAIL`, `CRM_TEST_PASSWORD`, `CRM_SECOND_EMAIL`, and `CRM_SECOND_PASSWORD` in the Playwright terminal. The test creates a synthetic lead, records a note, completes a follow-up, reloads the page and checks visibility from the second account. It skips when those credentials are absent.
