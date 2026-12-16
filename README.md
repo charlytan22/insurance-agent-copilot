@@ -1,31 +1,29 @@
 # Insurance Agent Copilot
 
-CRM dan asisten follow-up untuk agen asuransi independen. Phase 1 menyediakan shell demo responsif, health check FastAPI, serta skema dan fixture Supabase untuk review.
+I built this CRM demo around a question an insurance agent might ask after a busy day: who did I promise to call back, and what did we talk about last time?
 
-| Bagian | Lokasi | Status Phase 1 |
-| --- | --- | --- |
-| Web | `apps/web/` | Dashboard, daftar dan pencarian prospek, detail, dan riwayat menggunakan data sintetis. Navigasi berfungsi. |
-| API | `apps/api/` | `GET /health` berfungsi tanpa kredensial. |
-| Database | `supabase/` | Migrasi PostgreSQL, seed dua akun sintetis, dan tes isolasi disediakan terpisah dari web. |
-| Automation | `automation/` | Kontrak pengingat internal dan template env. Workflow n8n belum diaktifkan. |
-| Produk dan arsitektur | `docs/` | [PRD](docs/PRD.md), [diagram dan keputusan arsitektur](docs/architecture.md). |
+Open the dashboard and pick **Konfirmasi agenda percakapan**. It takes you to Nadia Aruna's lead page, where you can read the note from her last call. You can also search for her by name under **Prospek**. The interface is in Indonesian, and all the people and conversations in the demo are made up.
 
-Pipeline, penjadwalan follow-up, analytics, dan pengaturan tampil sebagai placeholder berlabel. Login Supabase, CRUD persistif, integrasi LLM, dan peninjauan hasil AI dijadwalkan setelah fondasi. Pesan WhatsApp dikirim manual oleh agen.
+## Run the demo
 
-## Menjalankan demo web
-
-Prasyaratnya Node.js 22 atau lebih baru dan npm. Perintah berikut dijalankan dari root repo di PowerShell.
+From the repo root, use Node.js 22 or newer and run these commands in PowerShell.
 
 ```powershell
 npm.cmd ci
 npm.cmd run dev
 ```
 
-Buka [localhost:3000](http://localhost:3000). Pilih follow-up pada Dashboard untuk membuka detail prospek, atau gunakan pencarian di menu Prospek. Shell berjalan tanpa file env, database, LLM, atau n8n.
+Open [localhost:3000](http://localhost:3000). The Next.js app reads local sample data, so you can explore it without an account or API keys.
 
-## Menjalankan API
+## What I've built so far
 
-Gunakan Python 3.12. Buka terminal kedua di root repo.
+The dashboard, lead search, and interaction history work on desktop and mobile. The other navigation items open preview pages. My next step is to let an agent sign in, save a lead, and mark a follow-up complete. AI drafts and scheduled reminders come later. Agents will review drafts and send WhatsApp messages themselves.
+
+I wrote the database schema separately so I could test what happens when two agents have leads in the same database. Each interaction references both the lead and its owner. That way, a note belonging to one agent can't be attached to another agent's lead. The [architecture diagrams](docs/architecture.md) show those relationships, and the [PRD](docs/PRD.md) covers the planned workflow.
+
+## Run the API
+
+Open a second PowerShell terminal at the repo root with Python 3.12 installed.
 
 ```powershell
 python -m venv .venv
@@ -33,11 +31,11 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir apps/api --reload --port 8000
 ```
 
-Buka [localhost:8000/health](http://localhost:8000/health) untuk memeriksa respons `{"status":"ok"}`. Dokumentasi API tersedia di [localhost:8000/docs](http://localhost:8000/docs).
+The API currently exposes a health check. Open [the health endpoint](http://localhost:8000/health) and look for `{"status":"ok"}`, or open [the API docs](http://localhost:8000/docs).
 
-## Menyiapkan Supabase lokal
+## Try the database locally
 
-Mulai runtime Docker yang kompatibel dan gunakan Supabase CLI. Perintah `npm exec` di bawah menjalankan CLI tanpa menambahkannya ke dependensi proyek. Konfigurasi Supabase sudah tersedia. Reset menghapus data database **lokal** dan mengisinya ulang dengan fixture sintetis. [Panduan Supabase lokal](https://supabase.com/docs/guides/local-development) · [Referensi reset](https://supabase.com/docs/reference/cli/supabase-db-reset)
+Start Docker before running the commands below. The reset replaces the local database with the schema and sample records, including two test identities used to check row-level security.
 
 ```powershell
 npm.cmd exec --yes --package=supabase -- supabase start
@@ -45,13 +43,9 @@ npm.cmd exec --yes --package=supabase -- supabase db reset --local
 npm.cmd exec --yes --package=supabase -- supabase test db
 ```
 
-Seed membuat dua identitas khusus untuk pengujian RLS. Identitas tersebut tidak memiliki kredensial login. Tes pgTAP menggunakan SQL role dan klaim sintetis untuk memeriksa akses pengguna dan anonim pada stack lokal. [Panduan tes database Supabase](https://supabase.com/docs/guides/database/testing)
+The web, API, and automation directories each include an optional `.env.example`. Keep the LLM key and reminder secret on the server when configuring those integrations.
 
-## Konfigurasi
-
-Template tersedia di `apps/web/.env.example`, `apps/api/.env.example`, dan `automation/.env.example`. Semuanya opsional untuk Phase 1. Saat integrasi berikutnya membaca konfigurasi, gunakan env lokal yang diabaikan Git atau pengelola rahasia. Hanya URL Supabase dan publishable key yang direncanakan untuk browser. Simpan LLM API key dan rahasia pengingat di lingkungan server.
-
-## Build, lint, dan tes
+## Run the checks
 
 ```powershell
 npm.cmd run lint
@@ -66,17 +60,8 @@ Push-Location apps/api
 Pop-Location
 ```
 
-Playwright memakai hasil build produksi dan menjalankan server uji pada port 3100. Jika port itu terpakai, set `$env:PLAYWRIGHT_PORT = "3101"` sebelum menjalankan tes. Jika Chromium bawaan gagal diluncurkan di Windows dan Chrome sudah terpasang, set `$env:PLAYWRIGHT_CHANNEL = "chrome"`. Jalankan perintah database terpisah setelah Supabase lokal aktif.
+Playwright starts the production build on port 3100. Set `PLAYWRIGHT_PORT` to use a different port, or set `PLAYWRIGHT_CHANNEL` to `chrome` to use an installed copy of Chrome.
 
-## Hasil verifikasi Phase 1
+For the first release, the build, lint, type check, eight HTTP route checks, and API health test passed on Windows. All three Playwright tests passed twice, including keyboard navigation at a 375 px viewport width. Ruff and the six Mermaid diagrams also passed their checks.
 
-Diperiksa pada Windows dengan Node.js 24.18.0, npm 11.16.0, Python 3.12.10, dan Git 2.56.0.
-
-| Pemeriksaan | Hasil |
-| --- | --- |
-| Next.js build, ESLint, TypeScript | Lulus. Delapan pemeriksaan respons HTTP pada build produksi lulus, dan dashboard dev merespons HTTP 200. |
-| Playwright | Tiga tes lulus dalam dua putaran (6/6), mencakup navigasi dan riwayat prospek, pencarian dan halaman kosong, serta drawer keyboard pada lebar 375 px. |
-| Pytest dan Ruff | 1 tes health check lulus. Ruff lulus. |
-| Mermaid | 6 blok diagram di PRD dan dokumen arsitektur berhasil diparse. |
-| SQL dan kepemilikan | Migrasi, dua kali seed, dan 13 pemeriksaan fixture, RLS, dan constraint lulus pada PostgreSQL 19 tertanam dengan role dan fungsi Supabase Auth simulasi. |
-| Supabase lokal | Tertunda. Docker dan Supabase CLI belum tersedia di mesin verifikasi. Jalankan reset dan suite pgTAP pada stack Supabase PostgreSQL 17 menggunakan perintah di atas. |
+I tested the migration, ran the seed twice, and checked 13 database assertions on embedded PostgreSQL 19 with simulated Supabase Auth. Running the pgTAP suite on the full Supabase PostgreSQL 17 stack is still pending.
