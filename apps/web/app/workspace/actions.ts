@@ -29,6 +29,9 @@ export async function aiAction(lead: string, note: string, _previous: string, fo
     }
   } catch (error) {
     unstable_rethrow(error);
+    if (action === "message_draft") {
+      return "Draf belum bisa dibuat. Coba catatan singkat berisi agenda dan waktu yang disepakati, atau tulis pesan sendiri.";
+    }
     return generating ? "AI lokal belum bisa memproses catatan. Coba lagi atau lanjutkan secara manual." :
       "Gagal menyimpan. Periksa kontak ganda atau muat ulang untuk melihat status terbaru.";
   }

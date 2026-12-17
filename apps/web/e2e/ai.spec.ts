@@ -14,7 +14,7 @@ test("local AI only applies reviewed fields and never sends a draft", async ({pa
   await page.getByRole("heading",{name,exact:true}).waitFor();
   const detail = page.url();
   try {
-    await page.getByLabel("Catatan interaksi").fill("Nama prospek: Rina Contoh. Email rina@example.com. Sedang diskusi, minta ditelepon kembali.");
+    await page.getByLabel("Catatan interaksi").fill("Nama prospek: Rina Contoh. Email rina@example.com. Sedang diskusi, minta ditelepon Selasa pagi untuk membahas dokumen keluarga.");
     await page.getByText("Simpan catatan").click();
     await page.getByText("Ekstrak data").click();
     await expect(page.getByLabel("Kontak usulan")).toHaveValue("rina@example.com",{timeout:75000});
@@ -29,6 +29,9 @@ test("local AI only applies reviewed fields and never sends a draft", async ({pa
     await page.getByText("Buat draf pesan").click();
     const draft = page.locator('textarea[name="message"]');
     await expect(draft).toBeVisible({timeout:75000});
+    await expect(draft).toHaveValue(/Selasa pagi/i);
+    await expect(draft).toHaveValue(/dokumen keluarga/i);
+    await expect(draft).not.toHaveValue(/rina|@/i);
     await draft.fill("Terima kasih. Kapan Anda bisa dihubungi?");
     await page.getByText("Setujui draf").click();
     await expect(page.getByText("Salin draf")).toBeVisible({timeout:20000});
