@@ -1,15 +1,50 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, Clock3, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { followUpStatus, leads, stageTone, stages } from "@/lib/fixtures";
+import { followUpStatus, leads as demoLeads, stageTone, stages } from "@/lib/fixtures";
 
-export default function Dashboard() {
-  const queue = leads.flatMap((lead) => lead.followUp ? [{ lead, followUp: lead.followUp }] : []);
+import { agentZone, crm, dateLabel, hasSession, taskBucket, type Lead, type QueueItem } from "@/lib/crm";
+
+type OverviewRow = {
+  id: string;
+  href: string;
+  lead: { name: string; initials: string; color: string };
+  followUp: { title: string; bucket: keyof typeof followUpStatus; time: string };
+};
+
+async function overview(): Promise<{leads: {stage: string}[]; queue: OverviewRow[]}> {
+  if (!await hasSession()) {
+    return {
+      leads: demoLeads,
+      queue: demoLeads.flatMap(lead => lead.followUp ? [{
+        id: lead.id, href: "/leads/" + lead.id, lead, followUp: lead.followUp,
+      }] : []),
+    };
+  }
+  const [all, tasks, zone] = await Promise.all([
+    crm<Lead[]>("leads"), crm<QueueItem[]>("tasks"), agentZone(),
+  ]);
+  const bucket = taskBucket(zone);
+  const leads = all.filter(lead => !lead.archived_at);
+  const queue = tasks.map(task => {
+    const name = task.leads.display_name;
+    const initials = name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase();
+    return {
+      id: task.id, href: "/workspace/" + task.lead_id,
+      lead: {name, initials, color: "lilac"},
+      followUp: {title: task.title, bucket: bucket(task.due_at), time: dateLabel(task.due_at, zone)},
+    };
+  });
+  return {leads, queue};
+}
+
+export default async function Dashboard() {
+  const {leads, queue} = await overview();
   const overdue = queue.filter(({ followUp }) => followUp.bucket === "overdue").length;
   const today = queue.filter(({ followUp }) => followUp.bucket === "today").length;
   const stats = [
-    { label: "Prospek aktif", value: leads.filter(({ stage }) => stage !== "won" && stage !== "lost").length, note: "Dalam proses", icon: Users, tone: "lilac" },
-    { label: "Jatuh tempo hari ini", value: today, note: "Follow-up terbuka", icon: CalendarDays, tone: "blue" },
+    { label: "Prospek berjalan", value: leads.filter(({ stage }) => stage !== "won" && stage !== "lost").length, note: "Dalam proses", icon: Users, tone: "lilac" },
+    { label: "Sisa hari ini", value: today, note: "Follow-up terbuka", icon: CalendarDays, tone: "blue" },
     { label: "Terlambat", value: overdue, note: "Perlu ditindaklanjuti", icon: Clock3, tone: "rose" },
     { label: "Dalam diskusi", value: leads.filter(({ stage }) => stage === "in_discussion").length, note: "Tahap pipeline", icon: Workflow, tone: "mint" },
   ];
@@ -41,11 +76,12 @@ export default function Dashboard() {
             <span className="count-label">{queue.length} terbuka</span>
           </div>
           <ul className="queue">
-            {queue.map(({ lead, followUp }) => {
+            {!queue.length && <li className="p-5 text-muted">Tidak ada follow-up terbuka.</li>}
+            {queue.map(({ id, href, lead, followUp }) => {
               const status = followUpStatus[followUp.bucket];
               return (
-                <li key={lead.id}>
-                  <Link className="queue-row" href={`/leads/${lead.id}`}>
+                <li key={id}>
+                  <Link className="queue-row" href={href}>
                     <span className={`avatar ${lead.color}`} aria-hidden="true">{lead.initials}</span>
                     <span className="row-title"><strong>{followUp.title}</strong><small>{lead.name} · {followUp.time}</small></span>
                     <span className={`status ${status.tone}`}>{status.label}</span>
@@ -68,7 +104,7 @@ export default function Dashboard() {
                 <li key={stage}>
                   <span className="pipeline-label">{label}</span>
                   <span className="pipeline-track" aria-hidden="true">
-                    <span className={stageTone[stage as keyof typeof stages]} style={{ width: `${100 * count / leads.length}%` }} />
+                    <span className={stageTone[stage as keyof typeof stages]} style={{ width: `${leads.length ? 100 * count / leads.length : 0}%` }} />
                   </span>
                   <strong>{count}</strong>
                 </li>

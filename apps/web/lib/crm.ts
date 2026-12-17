@@ -3,6 +3,19 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const sessionCookie = "copilot_session";
+export async function hasSession() {
+  return Boolean((await cookies()).get(sessionCookie)?.value);
+}
+
+export function taskBucket(zone: string, now = new Date()) {
+  const day = new Intl.DateTimeFormat("en-CA", {timeZone: zone});
+  const today = day.format(now);
+  return (due: string): "overdue" | "today" | "upcoming" => {
+    const date = new Date(due);
+    return date < now ? "overdue" : day.format(date) === today ? "today" : "upcoming";
+  };
+}
+
 export async function crm<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!token) redirect("/workspace/login");

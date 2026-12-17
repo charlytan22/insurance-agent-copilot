@@ -11,6 +11,13 @@ test("mobile agent views agree with the signed-in prospect list", async ({page})
   await page.getByRole("button", {name:"Masuk",exact:true}).click();
   await page.getByRole("heading", {name:"Workspace agen"}).waitFor();
   const total = await page.locator("tbody tr").count();
+  await page.goto("/");
+  await expect(page.getByText(total + " prospek pada semua tahap.")).toBeVisible();
+  await expect(page.locator(".queue-row[href^='/leads/']")).toHaveCount(0);
+  await page.goto("/leads/nadia-aruna");
+  await expect(page).toHaveURL(/\/leads$/);
+  await expect(page.locator("tbody tr")).toHaveCount(total);
+  await expect(page.getByText("Data akun")).toBeAttached();
   for (const path of ["pipeline","analytics","settings","follow-ups"]) {
     await page.goto("/" + path);
     await expect(page.getByText("Data akun")).toBeAttached();
@@ -60,6 +67,8 @@ test("pilot users can save a follow-up without exposing it to another agent", as
   await page.getByRole("button", {name:"Tandai selesai"}).click();
   await page.reload();
   await expect(page.getByText(/· Selesai/)).toBeVisible();
+  await page.goto("/leads");
+  await expect(page.getByRole("link", {name,exact:true})).toBeVisible();
   await page.goto("/pipeline");
   const card = page.getByRole("article").filter({hasText:name});
   await card.getByRole("combobox").selectOption("won");

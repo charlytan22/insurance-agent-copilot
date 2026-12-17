@@ -1,22 +1,21 @@
 import { ArrowLeft, CalendarClock, MessageSquareText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { hasSession } from "@/lib/crm";
+import { redirect, notFound } from "next/navigation";
 import { followUpStatus, leads, stageTone, stages } from "@/lib/fixtures";
 
 type LeadPageProps = { params: Promise<{ id: string }> };
 
-export function generateStaticParams() {
-  return leads.map(({ id }) => ({ id }));
-}
-
 export async function generateMetadata({ params }: LeadPageProps): Promise<Metadata> {
   const { id } = await params;
+  if (await hasSession()) return {title: "Prospek"};
   return { title: leads.find((lead) => lead.id === id)?.name ?? "Prospek tidak ditemukan" };
 }
 
 export default async function LeadDetail({ params }: LeadPageProps) {
   const { id } = await params;
+  if (await hasSession()) redirect(/^[0-9a-f-]{36}$/i.test(id) ? "/workspace/" + id : "/leads");
   const lead = leads.find((item) => item.id === id);
   if (!lead) notFound();
   const followUp = lead.followUp;
