@@ -175,6 +175,10 @@ async def detail(lead_id: UUID, context=Depends(session)):
     query = {"lead_id": f"eq.{lead_id}"}
     return {
         "lead": lead[0],
+        "artifacts": await rows(client, "ai_artifacts", params={
+            **query, "status": "in.(pending_review,approved)", "order": "created_at.desc,id",
+            "select": "id,source_interaction_id,kind,status,proposal",
+        }),
         "notes": await rows(
             client, "interactions", params={**query, "order": "occurred_at.desc,id"}
         ),

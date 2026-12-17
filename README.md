@@ -17,7 +17,7 @@ Open [localhost:3000](http://localhost:3000). The Next.js app reads local sample
 
 ## What I've built so far
 
-Choose **Workspace agen** to sign in to the connected CRM. Create a lead, record a call, schedule a follow-up, then mark it complete and refresh. You can edit, search and archive leads, read archived histories, and reschedule or cancel open tasks. Pipeline lets you move a prospect between stages. Analytics counts unarchived leads and their follow-ups, excluding cancellations from the completion rate. Under Pengaturan you can turn reminders on or off and choose a time zone for viewing and scheduling calls. The default follows the browser at sign-in. Prospects appear in a scrollable table, and one agent cannot keep two active leads with the same contact. Overview and Prospek use the signed-in account. Sign out to explore the synthetic demo. AI drafts are still planned. Agents will review drafts and send WhatsApp messages themselves.
+Choose **Workspace agen** to sign in to the connected CRM. Create a lead, record a call, schedule a follow-up, then mark it complete and refresh. You can edit, search and archive leads, read archived histories, and reschedule or cancel open tasks. Pipeline lets you move a prospect between stages. Analytics counts unarchived leads and their follow-ups, excluding cancellations from the completion rate. Under Pengaturan you can turn reminders on or off and choose a time zone for viewing and scheduling calls. The default follows the browser at sign-in. Prospects appear in a scrollable table, and one agent cannot keep two active leads with the same contact. Overview and Prospek use the signed-in account. Sign out to explore the synthetic demo. Agents can review suggestions from a local model and copy an approved draft. The app never sends messages.
 
 I wrote the database schema separately so I could test what happens when two agents have leads in the same database. Each interaction references both the lead and its owner. That way, a note belonging to one agent can't be attached to another agent's lead. The [architecture diagrams](docs/architecture.md) show those relationships, and the [PRD](docs/PRD.md) covers the planned workflow.
 
@@ -47,9 +47,27 @@ To connect the workspace, apply all migrations in filename order. In local Supab
 
 Copy `apps/web/.env.example` to `apps/web/.env.local`. Fill in the Supabase URL and publishable key. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the FastAPI terminal for the same project. Restart both processes, open `/workspace` and sign in. Next.js stores the access token in an HTTP-only cookie and asks for sign-in again when it expires. Use HTTPS for a production deployment.
 
-The web, API, and automation directories each include an optional `.env.example`. Keep the LLM key and reminder secret on the server when configuring those integrations.
+The web, API, and automation directories each include an optional `.env.example`. Keep the reminder secret on the API server.
 
 The hosted demo uses Supabase Cron to check for due follow-ups every five minutes. Refresh the workspace to see **Pengingat aktif** next to a task. The [automation guide](automation/README.md) also covers running the same check through n8n and FastAPI. Neither scheduler sends customer messages.
+
+## Try the local AI assistant
+
+Apply the AI review migration along with the earlier migrations. From the repository root, use the Python 3.12 environment above. I tested this CPU build on Windows x64.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r apps/api/requirements-ai.txt
+curl.exe -fL https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf -o .venv/qwen.gguf
+Get-FileHash .venv/qwen.gguf
+```
+
+The model I tested has SHA-256 `74A4DA8C9FDBCD15BD1F6D01D621410D31C6FC00986F5EB687824E7B93D7A9DB`. You can also set `LLM_MODEL` to the absolute path of the downloaded file in the API environment.
+
+Open a prospect in the signed-in workspace and save a short synthetic note such as “Nama prospek: Rina Contoh. Email rina@example.com. Sedang diskusi, minta ditelepon kembali.” Choose **Ekstrak data** below that note. Check the suggested fields against the source and tick only the ones you want to save. **Buat draf pesan** opens an editable draft. Approve it to enable copying, or choose **Buang**.
+
+Qwen runs on the FastAPI host. It reads one selected note of up to 1,500 characters and proposes a name, contact and intent. The API checks source text, uses simple rules for contacts and discussion status, and maps the intent to one of four neutral message templates. A small model can miss names or misunderstand requests. Review every result. Supabase stores proposals and decisions separately from interaction history.
+
+If the model is missing or times out, manual CRM features remain available. The optional Playwright AI test needs `CRM_AI_EMAIL` and `CRM_AI_PASSWORD` for a disposable account. It creates and archives a synthetic lead.
 
 ## Run the checks
 

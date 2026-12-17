@@ -35,7 +35,12 @@ export type QueueItem = Task & {
   leads: { display_name: string };
   reminder_events: { scheduled_for: string }[];
 };
-export type Detail = { lead: Lead; tasks: Task[]; notes: {id: string; occurred_at: string; channel: string; body: string}[] };
+export type Proposal = {
+  id: string; source_interaction_id: string;
+  kind: "extraction" | "message_draft"; status: "pending_review" | "approved";
+  proposal: {display_name?: string; contact?: string; stage?: string; message?: string; reviewed?: {message?: string}};
+};
+export type Detail = { lead: Lead; tasks: Task[]; artifacts: Proposal[]; notes: {id: string; occurred_at: string; channel: string; body: string}[] };
 export type Preferences = {timezone: string; reminders_enabled: boolean};
 export async function agentZone(profile = getPreferences()) {
   const {timezone} = await profile;

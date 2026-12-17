@@ -1,10 +1,40 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { crm, sessionCookie, type Lead } from "@/lib/crm";
 
 const field = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+export async function aiAction(lead: string, note: string, _previous: string, form: FormData) {
+  void _previous;
+  const path = "leads/" + uuid(lead) + "/ai";
+  const action = field(form,"action");
+  const generating = action === "extraction" || action === "message_draft";
+  try {
+    if (generating) {
+      await crm(path, "POST", {note_id: uuid(note), kind: action});
+    } else {
+      const edits: Record<string,string> = {};
+      if (action === "approved") {
+        for (const key of ["display_name","contact","stage","message"]) {
+          if (form.has("apply_" + key)) {
+            if (!field(form,key)) return "Isi bidang yang dipilih terlebih dahulu.";
+            edits[key] = field(form,key);
+          }
+        }
+        if (!Object.keys(edits).length) return "Centang bidang yang ingin disimpan.";
+      } else if (action !== "discarded") return "Tindakan tidak tersedia.";
+      await crm(path + "/" + uuid(field(form,"artifact")) + "/" + action, "POST", edits);
+    }
+  } catch (error) {
+    unstable_rethrow(error);
+    return generating ? "AI lokal belum bisa memproses catatan. Coba lagi atau lanjutkan secara manual." :
+      "Gagal menyimpan. Periksa kontak ganda atau muat ulang untuk melihat status terbaru.";
+  }
+  revalidatePath("/workspace/" + lead);
+  return "";
+}
 export async function moveLead(id: string, form: FormData) {
   await crm("leads/" + uuid(id) + "/stage", "PATCH", {stage: field(form, "stage")});
   redirect("/pipeline");

@@ -1,3 +1,4 @@
+import { Assistant } from "../assistant";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { crm, dateLabel, agentZone, type Detail } from "@/lib/crm";
@@ -8,11 +9,14 @@ import { DueDate } from "../fields";
 export default async function LeadPage({params}: {params: Promise<{id:string}>}) {
   const {id} = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [{lead,notes,tasks},zone] = await Promise.all([crm<Detail>("leads/"+id), agentZone()]);
+  const [{lead,notes,tasks,artifacts},zone] = await Promise.all([crm<Detail>("leads/"+id), agentZone()]);
   const submit = updateLead.bind(null,id);
   return <><Link href="/workspace">← Workspace</Link><header className="page-heading"><h1>{lead.display_name}</h1></header>
     <div className="dashboard-grid"><section className="panel crm-card"><h2>Riwayat interaksi</h2>
-      {notes.map(n => <article key={n.id}><small>{dateLabel(n.occurred_at,zone)} · {n.channel}</small><p>{n.body}</p></article>)}
+      {notes.map(n => <article key={n.id}><small>{dateLabel(n.occurred_at,zone)} · {n.channel}</small><p>{n.body}</p>
+        {!lead.archived_at && <Assistant lead={id} note={n.id} length={n.body.length}
+          items={artifacts.filter(item => item.source_interaction_id === n.id)}/>}
+      </article>)}
       {!notes.length && <p>Belum ada interaksi.</p>}
       {!lead.archived_at && <form action={submit}><label>Kanal<select name="channel"><option value="note">Catatan</option><option value="phone">Telepon</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="in_person">Tatap muka</option></select></label>
       <label>Catatan interaksi<textarea name="body" required maxLength={8000}/></label><button name="action" value="note">Simpan catatan</button></form>}</section>
