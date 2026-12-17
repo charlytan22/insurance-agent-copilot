@@ -18,7 +18,10 @@ export async function crm<T>(path: string, method = "GET", body?: unknown): Prom
 
 export type Lead = { id: string; display_name: string; stage: string; contact: string | null; archived_at: string | null };
 export type Task = { id: string; lead_id: string; title: string; due_at: string; status: string };
-export type QueueItem = Task & { leads: { display_name: string } };
+export type QueueItem = Task & {
+  leads: { display_name: string };
+  reminder_events: { scheduled_for: string }[];
+};
 export type Detail = { lead: Lead; tasks: Task[]; notes: {id: string; occurred_at: string; channel: string; body: string}[] };
 export async function agentZone() {
   const zone = (await cookies()).get("copilot_zone")?.value || "UTC";

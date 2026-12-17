@@ -49,7 +49,7 @@ Copy `apps/web/.env.example` to `apps/web/.env.local`. Fill in the Supabase URL 
 
 The web, API, and automation directories each include an optional `.env.example`. Keep the LLM key and reminder secret on the server when configuring those integrations.
 
-The [n8n workflow](automation/README.md) records due reminders in the database every five minutes once a self-hosted n8n instance and the API server are running. It is inactive until configured. It never sends customer messages.
+The hosted demo uses Supabase Cron to check for due follow-ups every five minutes. Refresh the workspace to see **Pengingat aktif** next to a task. The [automation guide](automation/README.md) also covers running the same check through n8n and FastAPI. Neither scheduler sends customer messages.
 
 ## Run the checks
 

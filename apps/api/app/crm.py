@@ -162,7 +162,7 @@ async def queue(context=Depends(session)):
         context[0],
         "follow_ups",
         params={
-            "select": "id,lead_id,title,due_at,leads!inner(display_name)",
+            "select": "id,lead_id,title,due_at,leads!inner(display_name),reminder_events(scheduled_for)",
             "leads.archived_at": "is.null",
             "status": "eq.open",
             "order": "due_at,id",

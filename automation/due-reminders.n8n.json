@@ -1,4 +1,5 @@
 {
+  "id": "CopilotDueReminders",
   "name": "Insurance Agent Copilot - in-app reminders",
   "nodes": [
     {
@@ -12,9 +13,9 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8012/internal/record-due-reminders",
-        "sendHeaders": true,
-        "headerParameters": {"parameters": [{"name": "x-reminder-secret", "value": "REPLACE_IN_N8N_WITH_SECRET"}]},
+        "url": "http://127.0.0.1:8012/internal/record-due-reminders",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "options": {"timeout": 20000}
       },
       "id": "record-reminders",
