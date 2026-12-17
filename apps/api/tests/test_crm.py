@@ -58,3 +58,29 @@ def test_follow_up_transitions_and_owner():
                 app.dependency_overrides.clear()
 
     asyncio.run(run())
+
+
+def test_duplicate_contact_returns_existing_lead():
+    owner = "00000000-0000-4000-8000-000000000001"
+    lead_id = "10000000-0000-4000-8000-000000000001"
+    calls = []
+
+    def upstream(request):
+        calls.append(request)
+        if request.method == "POST":
+            return httpx.Response(409, json={"code": "23505"})
+        return httpx.Response(200, json=[{"id": lead_id, "display_name": "Synthetic lead"}])
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(upstream), base_url="http://supabase") as db:
+            app.dependency_overrides[session] = lambda: (db, owner)
+            try:
+                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                    response = await client.post("/crm/leads", json={"display_name": "Synthetic lead", "contact": "081234567890"})
+                    assert response.status_code == 201
+                    assert response.json()["id"] == lead_id
+                    assert len(calls) == 2
+            finally:
+                app.dependency_overrides.clear()
+
+    asyncio.run(run())

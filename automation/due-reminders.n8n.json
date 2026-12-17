@@ -1,0 +1,32 @@
+{
+  "name": "Insurance Agent Copilot - in-app reminders",
+  "nodes": [
+    {
+      "parameters": {"rule": {"interval": [{"field": "minutes", "minutesInterval": 5}]}},
+      "id": "schedule-due-reminders",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8012/internal/record-due-reminders",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "x-reminder-secret", "value": "REPLACE_IN_N8N_WITH_SECRET"}]},
+        "options": {"timeout": 20000}
+      },
+      "id": "record-reminders",
+      "name": "Record in-app reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    }
+  ],
+  "connections": {"Every 5 minutes": {"main": [[{"node": "Record in-app reminders", "type": "main", "index": 0}]]}},
+  "settings": {"timezone": "Asia/Jakarta", "executionOrder": "v1"},
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

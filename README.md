@@ -17,7 +17,7 @@ Open [localhost:3000](http://localhost:3000). The Next.js app reads local sample
 
 ## What I've built so far
 
-Choose **Workspace agen** to sign in to the connected CRM. Create a lead, record a call, schedule a follow-up, then mark it complete and refresh. You can edit, search and archive leads, read archived histories, and reschedule or cancel open tasks. The workspace shows deadlines in the browser time zone captured at sign-in. The original dashboard remains available as a synthetic demo. AI drafts and scheduled reminders come later. Agents will review drafts and send WhatsApp messages themselves.
+Choose **Workspace agen** to sign in to the connected CRM. Create a lead, record a call, schedule a follow-up, then mark it complete and refresh. You can edit, search and archive leads, read archived histories, and reschedule or cancel open tasks. The workspace shows deadlines in the browser time zone captured at sign-in. Prospects appear in a scrollable table, and one agent cannot keep two active leads with the same contact. The original dashboard remains available as a synthetic demo. AI drafts are still planned. Agents will review drafts and send WhatsApp messages themselves.
 
 I wrote the database schema separately so I could test what happens when two agents have leads in the same database. Each interaction references both the lead and its owner. That way, a note belonging to one agent can't be attached to another agent's lead. The [architecture diagrams](docs/architecture.md) show those relationships, and the [PRD](docs/PRD.md) covers the planned workflow.
 
@@ -28,10 +28,10 @@ Open a second PowerShell terminal at the repo root with Python 3.12 installed.
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r apps/api/requirements-dev.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir apps/api --reload --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir apps/api --reload --port 8012
 ```
 
-FastAPI checks the session with Supabase Auth and forwards the same user token to PostgREST for CRM reads and writes. Open [the health endpoint](http://localhost:8000/health) and look for `{"status":"ok"}`, or open [the API docs](http://localhost:8000/docs).
+FastAPI checks the session with Supabase Auth and forwards the same user token to PostgREST for CRM reads and writes. Open [the health endpoint](http://localhost:8012/health) and look for `{"status":"ok"}`, or open [the API docs](http://localhost:8012/docs).
 
 ## Try the database locally
 
@@ -43,11 +43,13 @@ npm.cmd exec --yes --package=supabase -- supabase db reset --local
 npm.cmd exec --yes --package=supabase -- supabase test db
 ```
 
-To connect the workspace, apply both migrations in order. In local Supabase Studio, create a confirmed email/password user under Authentication. Create a second test account to check that each agent sees only their own records. The database provisions each agent profile automatically.
+To connect the workspace, apply all migrations in filename order. In local Supabase Studio, create a confirmed email/password user under Authentication. Create a second test account to check that each agent sees only their own records. The database provisions each agent profile automatically.
 
 Copy `apps/web/.env.example` to `apps/web/.env.local`. Fill in the Supabase URL and publishable key. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the FastAPI terminal for the same project. Restart both processes, open `/workspace` and sign in. Next.js stores the access token in an HTTP-only cookie and asks for sign-in again when it expires. Use HTTPS for a production deployment.
 
 The web, API, and automation directories each include an optional `.env.example`. Keep the LLM key and reminder secret on the server when configuring those integrations.
+
+The [n8n workflow](automation/README.md) records due reminders in the database every five minutes once a self-hosted n8n instance and the API server are running. It is inactive until configured. It never sends customer messages.
 
 ## Run the checks
 

@@ -72,13 +72,29 @@ async def rows(client, table, method="GET", params=None, data=None):
 @router.get("/leads")
 async def leads(context=Depends(session)):
     client, _ = context
-    return await rows(client, "leads", params={"order": "display_name,id"})
+    result = []
+    while True:
+        batch = await rows(client, "leads", params={
+            "order": "display_name,id", "offset": str(len(result)), "limit": "500"
+        })
+        result.extend(batch)
+        if len(batch) < 500:
+            return result
 
 
 @router.post("/leads", status_code=201)
 async def create_lead(item: Lead, context=Depends(session)):
     client, owner = context
-    return (await rows(client, "leads", "POST", data={**item.model_dump(), "agent_id": owner}))[0]
+    contact = item.contact.strip() if item.contact else None
+    try:
+        return (await rows(client, "leads", "POST", data={**item.model_dump(), "contact": contact, "agent_id": owner}))[0]
+    except HTTPException as exc:
+        if exc.status_code != 409 or not contact:
+            raise
+        existing = await rows(client, "leads", params={"agent_id": f"eq.{owner}", "contact": f"eq.{contact}", "archived_at": "is.null", "limit": "1"})
+        if existing:
+            return existing[0]
+        raise
 
 
 @router.patch("/leads/{lead_id}")
