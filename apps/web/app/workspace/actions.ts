@@ -5,6 +5,18 @@ import { redirect } from "next/navigation";
 import { crm, sessionCookie, type Lead } from "@/lib/crm";
 
 const field = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+export async function moveLead(id: string, form: FormData) {
+  await crm("leads/" + uuid(id) + "/stage", "PATCH", {stage: field(form, "stage")});
+  redirect("/pipeline");
+}
+
+export async function savePreferences(form: FormData) {
+  await crm("preferences", "PATCH", {
+    timezone: field(form, "timezone"),
+    reminders_enabled: form.has("reminders"),
+  });
+  redirect("/settings?saved=1");
+}
 function uuid(value: string) {
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)) throw new Error("ID tidak valid.");
   return value;

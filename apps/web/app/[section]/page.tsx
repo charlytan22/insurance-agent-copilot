@@ -1,46 +1,101 @@
-import { ArrowLeft, BarChart3, CalendarClock, Columns3, Settings } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buttonClass } from "@/components/ui/button";
+import { agentZone, crm, getPreferences, type Lead, type QueueItem } from "@/lib/crm";
+import { stages, stageTone, type Stage } from "@/lib/fixtures";
+import { moveLead, savePreferences } from "../workspace/actions";
+import { Queue } from "../workspace/queue";
+import { StageChart } from "./stage-chart";
 
-const sections = {
-  pipeline: { title: "Pipeline", icon: Columns3, description: "Board untuk melihat dan memindahkan tahap prospek akan tersedia setelah CRM inti." },
-  "follow-ups": { title: "Follow-up", icon: CalendarClock, description: "Penjadwalan dan penyelesaian follow-up akan tersedia bersama CRM inti." },
-  analytics: { title: "Analytics", icon: BarChart3, description: "Laporan pipeline dan aktivitas follow-up akan tersedia setelah CRM inti." },
-  settings: { title: "Pengaturan", icon: Settings, description: "Preferensi zona waktu dan pengingat akan tersedia saat akun agen terhubung." },
-} as const;
+const titles = {
+  pipeline: "Pipeline", analytics: "Analytics", settings: "Pengaturan", "follow-ups": "Follow-up"
+};
+type Props = {params: Promise<{section: string}>; searchParams: Promise<{saved?: string}>};
+const keys = Object.keys(stages) as Stage[];
 
-type SectionProps = { params: Promise<{ section: string }> };
-
-function findSection(section: string) {
-  return Object.hasOwn(sections, section) ? sections[section as keyof typeof sections] : undefined;
+export async function generateMetadata({params}: Props) {
+  return {title: titles[(await params).section as keyof typeof titles]};
 }
 
-export function generateStaticParams() {
-  return Object.keys(sections).map((section) => ({ section }));
+async function Pipeline() {
+  const leads = (await crm<Lead[]>("leads")).filter(lead => !lead.archived_at);
+  return <>
+    <p className="mb-5 text-muted">{leads.length} prospek aktif · <Link className="text-primary underline" href="/workspace">Tambah prospek</Link></p>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      {keys.map(key => {
+        const items = leads.filter(lead => lead.stage === key);
+        return <section className="min-w-0" key={key}>
+          <h2 className={"flex justify-between rounded-lg px-3 py-3 font-semibold " + stageTone[key]}>
+            {stages[key]} <span>{items.length}</span>
+          </h2>
+          {!items.length && <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted">Belum ada prospek</p>}
+          {items.map(lead => <article key={lead.id} className="panel mt-3 p-3">
+            <Link className="block wrap-anywhere font-semibold hover:underline" href={"/workspace/" + lead.id}>{lead.display_name}</Link>
+            <form className="mt-4 grid gap-2" action={moveLead.bind(null,lead.id)}>
+              <select className="min-h-11 w-full rounded-lg border border-line px-2" name="stage" defaultValue={key} aria-label={"Tahap " + lead.display_name}>
+                {keys.map(k => <option key={k} value={k}>{stages[k]}</option>)}
+              </select>
+              <button className="min-h-11 rounded-lg bg-surface font-semibold text-primary hover:bg-violet-100">Simpan tahap</button>
+            </form>
+          </article>)}
+        </section>;
+      })}
+    </div>
+  </>;
 }
 
-export async function generateMetadata({ params }: SectionProps): Promise<Metadata> {
-  const { section } = await params;
-  return { title: findSection(section)?.title ?? "Halaman tidak ditemukan" };
-}
-
-export default async function SectionPage({ params }: SectionProps) {
-  const { section } = await params;
-  const page = findSection(section);
-  if (!page) notFound();
-  const { icon: Icon, title, description } = page;
-
-  return (
-    <>
-      <header className="page-heading"><h1>{title}</h1></header>
-      <section className="panel placeholder">
-        <span className="tile-icon lilac"><Icon size={24} aria-hidden="true" /></span>
-        <h2>Belum tersedia di Phase 1</h2>
-        <p>{description}</p>
-        <Link className={buttonClass("outline")} href="/"><ArrowLeft size={16} aria-hidden="true" /> Kembali ke Overview</Link>
+async function Analytics() {
+  const {stages: counts, tasks} = await crm<{stages: Record<string,number>; tasks: Record<string,number>}>("analytics");
+  const data = keys.map(key => ({name: stages[key], count: counts[key] ?? 0}));
+  const total = data.reduce((sum, item) => sum + item.count, 0);
+  const completed = tasks.completed ?? 0;
+  const open = tasks.open ?? 0;
+  return <>
+    <p className="mb-5 text-muted">Semua waktu · Prospek yang belum diarsipkan</p>
+    <div className="dashboard-grid">
+      <section className="panel p-5">
+        <h2 className="text-lg font-semibold">Prospek per tahap</h2>
+        <p className="mb-6 text-muted">{total} prospek aktif</p>
+        {total ? <StageChart data={data}/> : <Link className="text-primary underline" href="/workspace">Tambahkan prospek pertama</Link>}
       </section>
-    </>
-  );
+      <section className="panel p-5">
+        <h2 className="text-lg font-semibold">Penyelesaian follow-up</h2>
+        <p className="my-5 text-4xl font-bold text-primary">{open + completed ? Math.round(100 * completed / (open + completed)) + "%" : "—"}</p>
+        <p className="mb-5 text-muted">{completed} dari {open + completed} jadwal selesai, di luar pembatalan.</p>
+        <dl>{[["Terbuka",open],["Selesai",completed],["Dibatalkan",tasks.cancelled ?? 0]].map(([label,value]) =>
+          <div key={label} className="flex justify-between border-t border-line py-3"><dt>{label}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>
+      </section>
+    </div>
+  </>;
+}
+
+export default async function SectionPage({params, searchParams}: Props) {
+  const {section} = await params;
+  if (!Object.hasOwn(titles,section)) notFound();
+  const title = titles[section as keyof typeof titles];
+  const heading = <header className="page-heading"><h1>{title}</h1></header>;
+  if (section === "pipeline") return <>{heading}<Pipeline/></>;
+  if (section === "analytics") return <>{heading}<Analytics/></>;
+  const profile = getPreferences();
+  const zone = await agentZone(profile);
+  const {timezone, reminders_enabled} = await profile;
+  if (section === "follow-ups") return <>{heading}<Queue tasks={await crm<QueueItem[]>("tasks")} zone={zone} enabled={reminders_enabled}/></>;
+  return <>{heading}
+    <section className="panel crm-card max-w-2xl">
+      <h2>Preferensi agen</h2>
+      <form action={savePreferences}>
+        <label>Zona waktu<select name="timezone" defaultValue={timezone}>
+          <option value="UTC">Ikuti perangkat saat masuk</option>
+          <option value="Asia/Jakarta">WIB · Jakarta</option>
+          <option value="Asia/Makassar">WITA · Makassar</option>
+          <option value="Asia/Jayapura">WIT · Jayapura</option>
+          <option value="Etc/UTC">UTC</option>
+        </select></label>
+        <small>Zona aktif untuk jadwal dan riwayat interaksi · {zone}</small>
+        <label className="!flex items-center gap-3"><input className="w-5 accent-primary" type="checkbox" name="reminders" defaultChecked={reminders_enabled}/>Pengingat follow-up</label>
+        <p className="text-muted">Tampilkan pengingat di antrean saat jadwal jatuh tempo. Pemeriksaan berjalan setiap lima menit.</p>
+        <button>Simpan pengaturan</button>
+        {(await searchParams).saved === "1" && <p role="status">Pengaturan tersimpan.</p>}
+      </form>
+    </section>
+  </>;
 }

@@ -1,6 +1,7 @@
 """Agent-scoped CRM requests. Supabase checks the user's token and table policies."""
 
 import os
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Literal
 from uuid import UUID
@@ -69,17 +70,69 @@ async def rows(client, table, method="GET", params=None, data=None):
     return result
 
 
-@router.get("/leads")
-async def leads(context=Depends(session)):
-    client, _ = context
+async def paged(client, table, params):
     result = []
     while True:
-        batch = await rows(client, "leads", params={
-            "order": "display_name,id", "offset": str(len(result)), "limit": "500"
-        })
+        batch = await rows(
+            client, table, params={**params, "offset": str(len(result)), "limit": "500"}
+        )
         result.extend(batch)
         if len(batch) < 500:
             return result
+
+
+@router.get("/leads")
+async def leads(context=Depends(session)):
+    return await paged(context[0], "leads", {"order": "display_name,id"})
+
+
+class Preferences(BaseModel):
+    timezone: Literal["UTC", "Etc/UTC", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]
+    reminders_enabled: bool
+
+
+@router.get("/preferences")
+async def preferences(context=Depends(session)):
+    client, owner = context
+    profile = await rows(client, "agent_profiles", params={
+        "id": f"eq.{owner}", "select": "timezone,reminders_enabled"
+    })
+    if not profile:
+        raise HTTPException(404, "Profil tidak ditemukan.")
+    return profile[0]
+
+
+@router.patch("/preferences")
+async def save_preferences(item: Preferences, context=Depends(session)):
+    client, owner = context
+    return (await rows(client, "agent_profiles", "PATCH", {"id": f"eq.{owner}"},
+                       item.model_dump()))[0]
+
+
+class StageChange(BaseModel):
+    stage: Stage
+
+
+@router.patch("/leads/{lead_id}/stage")
+async def change_stage(lead_id: UUID, item: StageChange, context=Depends(session)):
+    client, owner = context
+    return await rows(client, "leads", "PATCH", {
+        "id": f"eq.{lead_id}", "agent_id": f"eq.{owner}", "archived_at": "is.null"
+    }, item.model_dump())
+
+
+@router.get("/analytics")
+async def analytics(context=Depends(session)):
+    client, owner = context
+    scope = {"agent_id": f"eq.{owner}", "order": "id"}
+    prospects = await paged(client, "leads", {
+        **scope, "select": "stage", "archived_at": "is.null"
+    })
+    tasks = await paged(client, "follow_ups", {
+        **scope, "select": "status,leads!inner(id)", "leads.archived_at": "is.null"
+    })
+    return {"stages": Counter(p["stage"] for p in prospects),
+            "tasks": Counter(t["status"] for t in tasks)}
 
 
 @router.post("/leads", status_code=201)
@@ -158,7 +211,7 @@ async def schedule(lead_id: UUID, item: Schedule, context=Depends(session)):
 
 @router.get("/tasks")
 async def queue(context=Depends(session)):
-    return await rows(
+    return await paged(
         context[0],
         "follow_ups",
         params={

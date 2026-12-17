@@ -21,6 +21,6 @@ export default async function LeadPage({params}: {params: Promise<{id:string}>})
     {tasks.map(t => <article key={t.id}><h3>{t.title}</h3><p>{dateLabel(t.due_at,zone)} · {{open:"Terbuka",completed:"Selesai",cancelled:"Dibatalkan"}[t.status]}</p>
       {t.status==="open" && !lead.archived_at && <><form action={submit}><input type="hidden" name="task" value={t.id}/>
       <button name="action" value="complete">Tandai selesai</button><button name="action" value="cancel">Batalkan</button></form>
-      <details><summary>Ubah jadwal</summary><form action={submit}><input type="hidden" name="task" value={t.id}/><DueDate/><button name="action" value="reschedule">Simpan jadwal baru</button></form></details></>}</article>)}
-    {!lead.archived_at && <form action={submit}><label>Tindakan berikutnya<input name="title" required maxLength={300}/></label><DueDate/><button name="action" value="schedule">Jadwalkan follow-up</button></form>}</section></>;
+      <details><summary>Ubah jadwal</summary><form action={submit}><input type="hidden" name="task" value={t.id}/><DueDate zone={zone}/><button name="action" value="reschedule">Simpan jadwal baru</button></form></details></>}</article>)}
+    {!lead.archived_at && <form action={submit}><label>Tindakan berikutnya<input name="title" required maxLength={300}/></label><DueDate zone={zone}/><button name="action" value="schedule">Jadwalkan follow-up</button></form>}</section></>;
 }

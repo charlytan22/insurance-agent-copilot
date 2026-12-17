@@ -1,5 +1,33 @@
 import { expect, test } from "@playwright/test";
 
+test("mobile agent views agree with the signed-in prospect list", async ({page}) => {
+  const {CRM_DEMO_EMAIL, CRM_DEMO_PASSWORD} = process.env;
+  test.skip(!CRM_DEMO_EMAIL || !CRM_DEMO_PASSWORD, "Optional read-only demo check");
+  test.setTimeout(90000);
+  await page.setViewportSize({width:375,height:812});
+  await page.goto("/workspace/login");
+  await page.getByLabel("Email", {exact:true}).fill(CRM_DEMO_EMAIL!);
+  await page.getByLabel("Kata sandi").fill(CRM_DEMO_PASSWORD!);
+  await page.getByRole("button", {name:"Masuk",exact:true}).click();
+  await page.getByRole("heading", {name:"Workspace agen"}).waitFor();
+  const total = await page.locator("tbody tr").count();
+  for (const path of ["pipeline","analytics","settings","follow-ups"]) {
+    await page.goto("/" + path);
+    await expect(page.getByText("Data akun")).toBeAttached();
+    if (path === "pipeline") {
+      await expect(page.locator("article")).toHaveCount(total);
+    } else if (path === "analytics") {
+      await expect(page.getByText(total + " prospek aktif",{exact:true})).toBeVisible();
+      if (total) await expect(page.locator(".recharts-surface").first()).toBeVisible();
+    } else if (path === "settings") {
+      await expect(page.getByLabel("Zona waktu")).toBeVisible();
+    } else {
+      await expect(page.getByText("Antrean follow-up")).toBeVisible();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  }
+});
+
 test("a private workspace requires sign-in", async ({page}) => {
   await page.goto("/workspace");
   await expect(page).toHaveURL(/\/workspace\/login/);
@@ -32,10 +60,32 @@ test("pilot users can save a follow-up without exposing it to another agent", as
   await page.getByRole("button", {name:"Tandai selesai"}).click();
   await page.reload();
   await expect(page.getByText(/· Selesai/)).toBeVisible();
+  await page.goto("/pipeline");
+  const card = page.getByRole("article").filter({hasText:name});
+  await card.getByRole("combobox").selectOption("won");
+  await card.getByRole("button", {name:"Simpan tahap"}).click();
+  await expect(page.locator("section").filter({has:page.getByRole("heading",{name:/Berhasil/})}).filter({has:card})).toHaveCount(1);
+  await page.goto("/analytics");
+  await expect(page.getByText("1 dari 1 jadwal selesai, di luar pembatalan.")).toBeVisible();
+  await page.goto("/settings");
+  await page.getByLabel("Zona waktu").selectOption("Asia/Makassar");
+  await page.getByLabel("Pengingat follow-up").uncheck();
+  await page.getByRole("button", {name:"Simpan pengaturan"}).click();
+  await expect(page.getByRole("status")).toHaveText("Pengaturan tersimpan.");
+  await page.reload();
+  await expect(page.getByLabel("Pengingat follow-up")).not.toBeChecked();
+  await page.goto("/pipeline");
+  await card.getByRole("link").click();
+  await expect(page.getByLabel("Tahap")).toHaveValue("won");
+  await expect(page.getByLabel("Waktu follow-up (Asia/Makassar)")).toBeVisible();
   await page.getByRole("link", {name:"← Workspace"}).click();
   await expect(page.getByRole("link", {name,exact:true})).toBeVisible();
   await page.getByRole("button", {name:"Keluar"}).click();
   await signIn(otherEmail!, otherPassword!);
   await expect(page.getByRole("heading", {name:"Workspace agen"})).toBeVisible();
   await expect(page.getByRole("link", {name,exact:true})).toHaveCount(0);
+  await page.goto("/pipeline");
+  await expect(card).toHaveCount(0);
+  await page.goto("/settings");
+  await expect(page.getByLabel("Pengingat follow-up")).toBeChecked();
 });

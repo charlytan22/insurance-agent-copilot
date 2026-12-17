@@ -23,9 +23,15 @@ export type QueueItem = Task & {
   reminder_events: { scheduled_for: string }[];
 };
 export type Detail = { lead: Lead; tasks: Task[]; notes: {id: string; occurred_at: string; channel: string; body: string}[] };
-export async function agentZone() {
+export type Preferences = {timezone: string; reminders_enabled: boolean};
+export async function agentZone(profile = getPreferences()) {
+  const {timezone} = await profile;
+  if (timezone !== "UTC") return timezone;
   const zone = (await cookies()).get("copilot_zone")?.value || "UTC";
   try { new Intl.DateTimeFormat("id", {timeZone: zone}); return zone; } catch { return "UTC"; }
+}
+export function getPreferences() {
+  return crm<Preferences>("preferences");
 }
 export function dateLabel(value: string, zone: string) {
   return new Intl.DateTimeFormat("id-ID", {timeZone: zone, dateStyle: "medium", timeStyle: "short"}).format(new Date(value));

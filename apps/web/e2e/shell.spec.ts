@@ -10,7 +10,7 @@ test("dashboard links to an explicitly synthetic lead and timeline", async ({ pa
   await expect(page.getByRole("link", { name: "Prospek", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
-test("lead search, empty state, placeholder and unknown lead", async ({ page }) => {
+test("lead search, empty state, private pipeline and unknown lead", async ({ page }) => {
   await page.goto("/leads");
   const search = page.getByRole("searchbox", { name: "Cari nama prospek" });
   await search.fill("  BIMA  ");
@@ -19,7 +19,7 @@ test("lead search, empty state, placeholder and unknown lead", async ({ page }) 
   await search.fill("no results");
   await expect(page.getByText("Tidak ada prospek dengan nama itu.")).toBeVisible();
   await page.getByRole("link", { name: "Pipeline" }).click();
-  await expect(page.getByRole("heading", { name: "Belum tersedia di Phase 1" })).toBeVisible();
+  await expect(page).toHaveURL(/\/workspace\/login/);
   const response = await page.goto("/leads/unknown");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Halaman tidak ditemukan" })).toBeVisible();
