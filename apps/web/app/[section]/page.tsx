@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import Loading from "../loading-data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { agentZone, crm, getPreferences, type Lead, type QueueItem } from "@/lib/crm";
@@ -84,7 +86,7 @@ export default async function SectionPage({params, searchParams}: Props) {
   if (!Object.hasOwn(titles,section)) notFound();
   const title = titles[section as keyof typeof titles];
   const heading = <header className="page-heading"><h1>{title}</h1></header>;
-  if (section === "pipeline") return <>{heading}<Pipeline/></>;
+  if (section === "pipeline") return <>{heading}<Suspense fallback={<Loading/>}><Pipeline/></Suspense></>;
   if (section === "analytics") return <>{heading}<Analytics range={(await searchParams).period}/></>;
   const profile = getPreferences();
   const zone = await agentZone(profile);

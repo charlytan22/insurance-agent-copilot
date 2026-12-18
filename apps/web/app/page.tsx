@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import Loading from "./loading-data";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, Clock3, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
@@ -38,7 +40,11 @@ async function overview(): Promise<{leads: {stage: string}[]; queue: OverviewRow
   return {leads, queue};
 }
 
-export default async function Dashboard() {
+export default function DashboardPage() {
+  return <Suspense fallback={<Loading/>}><Dashboard/></Suspense>;
+}
+
+async function Dashboard() {
   const {leads, queue} = await overview();
   const overdue = queue.filter(({ followUp }) => followUp.bucket === "overdue").length;
   const today = queue.filter(({ followUp }) => followUp.bucket === "today").length;
