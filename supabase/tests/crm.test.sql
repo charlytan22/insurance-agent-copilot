@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(13);
+select plan(14);
 select is((select count(*) from public.agent_profiles), 2::bigint, 'two synthetic profiles');
 select is((select count(distinct stage) from public.leads), 5::bigint, 'all stages represented');
 
@@ -37,6 +37,12 @@ set local "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-000000000002",
 
 select is((select count(*) from public.leads), 1::bigint, 'second agent sees own lead only');
 select is((select count(*) from public.ai_artifacts), 0::bigint, 'second agent cannot see first agent AI artefact');
+
+select throws_ok(
+    $$select public.review_ai('40000000-0000-4000-8000-000000000001',
+        '10000000-0000-4000-8000-000000000001', 'approved', '{"stage":"won"}'::jsonb)$$,
+    'P0002', null, 'second agent cannot approve first agent proposal'
+);
 
 reset role;
 set local role anon;

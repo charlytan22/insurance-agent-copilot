@@ -2,7 +2,7 @@
 
 import os
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID
 
@@ -10,6 +10,8 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, Field
+
+from app.schedule import zone_info
 
 router = APIRouter(prefix="/crm")
 bearer = HTTPBearer()
@@ -121,15 +123,30 @@ async def change_stage(lead_id: UUID, item: StageChange, context=Depends(session
     }, item.model_dump())
 
 
+def analytics_window(now: datetime, zone: str, days: int):
+    local = now.astimezone(zone_info(zone))
+    end = local.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    return end - timedelta(days=days), end
+
+
 @router.get("/analytics")
-async def analytics(context=Depends(session)):
+async def analytics(context=Depends(session), period: Literal["all", "7", "30", "90"] = "all",
+                    zone: str = "UTC"):
+    window = analytics_window(datetime.now(timezone.utc), zone, int(period)) if period != "all" else None
+
+    def dates(column):
+        if not window:
+            return {}
+        start, end = window
+        return {"and": f"({column}.gte.{start.isoformat()},{column}.lt.{end.isoformat()})"}
+
     client, owner = context
     scope = {"agent_id": f"eq.{owner}", "order": "id"}
     prospects = await paged(client, "leads", {
-        **scope, "select": "stage", "archived_at": "is.null"
+        **scope, **dates("created_at"), "select": "stage", "archived_at": "is.null"
     })
     tasks = await paged(client, "follow_ups", {
-        **scope, "select": "status,leads!inner(id)", "leads.archived_at": "is.null"
+        **scope, **dates("due_at"), "select": "status,leads!inner(id)", "leads.archived_at": "is.null"
     })
     return {"stages": Counter(p["stage"] for p in prospects),
             "tasks": Counter(t["status"] for t in tasks)}

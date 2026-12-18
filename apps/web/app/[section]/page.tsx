@@ -9,7 +9,7 @@ import { StageChart } from "./stage-chart";
 const titles = {
   pipeline: "Pipeline", analytics: "Analytics", settings: "Pengaturan", "follow-ups": "Follow-up"
 };
-type Props = {params: Promise<{section: string}>; searchParams: Promise<{saved?: string}>};
+type Props = {params: Promise<{section: string}>; searchParams: Promise<{saved?: string; period?: string}>};
 const keys = Object.keys(stages) as Stage[];
 
 export async function generateMetadata({params}: Props) {
@@ -43,19 +43,30 @@ async function Pipeline() {
   </>;
 }
 
-async function Analytics() {
-  const {stages: counts, tasks} = await crm<{stages: Record<string,number>; tasks: Record<string,number>}>("analytics");
+const periods = ["all", "7", "30", "90"];
+async function Analytics({range}: {range?: string}) {
+  const period = periods.find(value => value === range) ?? "all";
+  const zone = await agentZone();
+  const query = new URLSearchParams({period, zone});
+  const {stages: counts, tasks} = await crm<{stages: Record<string,number>; tasks: Record<string,number>}>("analytics?" + query);
   const data = keys.map(key => ({name: stages[key], count: counts[key] ?? 0}));
   const total = data.reduce((sum, item) => sum + item.count, 0);
   const completed = tasks.completed ?? 0;
   const open = tasks.open ?? 0;
   return <>
-    <p className="mb-5 text-muted">Semua waktu · Prospek yang belum diarsipkan</p>
+    <nav aria-label="Periode analisis" className="mb-3 flex flex-wrap gap-2">
+      {periods.map(value => <Link key={value} href={"/analytics?period=" + value}
+        aria-current={period === value ? "page" : undefined}
+        className="rounded-lg border border-line bg-white px-4 py-3 text-sm aria-current:bg-primary aria-current:text-white">
+        {value === "all" ? "Semua waktu" : value + " hari"}
+      </Link>)}
+    </nav>
+    <p className="mb-5 text-muted">Prospek aktif berdasarkan tanggal masuk. Follow-up berdasarkan jatuh tempo ({zone}).</p>
     <div className="dashboard-grid">
       <section className="panel p-5">
         <h2 className="text-lg font-semibold">Prospek per tahap</h2>
         <p className="mb-6 text-muted">{total} prospek aktif</p>
-        {total ? <StageChart data={data}/> : <Link className="text-primary underline" href="/workspace">Tambahkan prospek pertama</Link>}
+        {total ? <StageChart data={data}/> : <p>Belum ada prospek dalam periode ini.</p>}
       </section>
       <section className="panel p-5">
         <h2 className="text-lg font-semibold">Penyelesaian follow-up</h2>
@@ -74,7 +85,7 @@ export default async function SectionPage({params, searchParams}: Props) {
   const title = titles[section as keyof typeof titles];
   const heading = <header className="page-heading"><h1>{title}</h1></header>;
   if (section === "pipeline") return <>{heading}<Pipeline/></>;
-  if (section === "analytics") return <>{heading}<Analytics/></>;
+  if (section === "analytics") return <>{heading}<Analytics range={(await searchParams).period}/></>;
   const profile = getPreferences();
   const zone = await agentZone(profile);
   const {timezone, reminders_enabled} = await profile;
