@@ -1,8 +1,24 @@
 # Insurance Agent Copilot
 
-I built this CRM demo around a question an insurance agent might ask after a busy day: who did I promise to call back, and what did we talk about last time?
+[![Insurance Agent Copilot dashboard with the follow-up queue and pipeline](docs/media/cover.png)](docs/media/overview.png)
 
-Open the dashboard and pick **Konfirmasi agenda percakapan**. It takes you to Nadia Aruna's lead page, where you can read the note from her last call. You can also search for her by name under **Prospek**. The interface is in Indonesian, and all the people and conversations in the demo are made up.
+An agent finishes a call and writes down “Telepon Nadia besok jam 3 sore WIB.” I built this project to see how much of the next step I could automate while keeping the agent in charge. The agent can check the date against the original note, edit the time and approve the callback. Sending a message stays manual.
+
+[Watch the short walkthrough (WebM)](docs/media/walkthrough.webm) · [Architecture and database diagrams](docs/architecture.md) · [Product requirements](docs/PRD.md)
+
+## Inside the workspace
+
+These screenshots and the video show the running Next.js app with a simulated API, fictional prospects and a sample AI proposal. The video shows editing a proposed time. It doesn't save a record or run inference.
+
+| [Overview](docs/media/overview.png) | [Prospect search](docs/media/prospects.png) |
+| --- | --- |
+| ![Open calls grouped by urgency](docs/media/overview.png) | ![Scrollable prospect table and archive filter](docs/media/prospects.png) |
+| **Pipeline** | **Analytics** |
+| ![Five stages with a stage selector on each prospect](docs/media/pipeline.png) | ![Stage counts and follow-up completion by period](docs/media/analytics.png) |
+
+One tricky detail was the word “besok” (tomorrow). It means the day after the call, even if the agent opens the note a week later. The review screen keeps the source text visible above the suggested date and time.
+
+![A call note and the editable callback proposal in Indonesian](docs/media/review.png)
 
 ## Run the demo
 
@@ -15,11 +31,13 @@ npm.cmd run dev
 
 Open [localhost:3000](http://localhost:3000). The Next.js app reads local sample data, so you can explore it without an account or API keys.
 
-## What I've built so far
+Try **Konfirmasi agenda percakapan** to read Nadia Aruna’s last call note. The signed-out demo is read-only. To save changes, set up the API and Supabase below, then sign in under **Workspace agen**.
 
-Choose **Workspace agen** to sign in to the connected CRM. Create a lead, record a call, schedule a follow-up, then mark it complete and refresh. You can edit, search and archive leads, read archived histories, and reschedule or cancel open tasks. Pipeline lets you move a prospect between stages. Analytics counts unarchived leads and their follow-ups, excluding cancellations from the completion rate. Under Pengaturan you can turn reminders on or off and choose a time zone for viewing and scheduling calls. The default follows the browser at sign-in. Prospects appear in a scrollable table, and one agent cannot keep two active leads with the same contact. Overview and Prospek use the signed-in account. Sign out to explore the synthetic demo. Agents can review suggestions from a local model and copy an approved draft. The app never sends messages.
+## How the connected app works
 
-I wrote the database schema separately so I could test what happens when two agents have leads in the same database. Each interaction references both the lead and its owner. That way, a note belonging to one agent can't be attached to another agent's lead. The [architecture diagrams](docs/architecture.md) show those relationships, and the [PRD](docs/PRD.md) covers the planned workflow.
+- Each note references both the prospect and the agent. A database constraint prevents a note from being attached to another agent’s prospect. Active contacts must be unique per agent.
+- Moving a prospect updates the pipeline. Analytics counts unarchived prospects by creation date and follow-ups by due date. The 7, 30 and 90 day windows include today in the agent’s time zone. Cancelled tasks stay out of the completion rate.
+- The local model proposes edits and drafts. The agent decides what to keep. No messages go out automatically and the app does not recommend insurance products.
 
 ## Run the API
 
@@ -95,9 +113,5 @@ Pop-Location
 ```
 
 Playwright starts the production build on port 3100. Set `PLAYWRIGHT_PORT` to use a different port, or set `PLAYWRIGHT_CHANNEL` to `chrome` to use an installed copy of Chrome.
-
-For the first release, the build, lint, type check, eight HTTP route checks, and API health test passed on Windows. All three Playwright tests passed twice, including keyboard navigation at a 375 px viewport width. Ruff and the six Mermaid diagrams also passed their checks.
-
-I tested the migration, ran the seed twice, and checked 13 database assertions on embedded PostgreSQL 19 with simulated Supabase Auth. Running the pgTAP suite on the full Supabase PostgreSQL 17 stack is still pending.
 
 For the connected CRM browser test, start FastAPI and supply two dedicated accounts in a disposable Supabase test project. Set `CRM_TEST_EMAIL`, `CRM_TEST_PASSWORD`, `CRM_SECOND_EMAIL`, and `CRM_SECOND_PASSWORD` in the Playwright terminal. The test creates a synthetic lead, records a note, completes a follow-up, reloads the page and checks visibility from the second account. It skips when those credentials are absent.

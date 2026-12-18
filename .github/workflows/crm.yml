@@ -1,7 +1,7 @@
 name: CRM integration
 on:
   push:
-    branches: [phase-4-portfolio]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:

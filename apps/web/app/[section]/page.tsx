@@ -59,7 +59,7 @@ async function Analytics({range}: {range?: string}) {
     <nav aria-label="Periode analisis" className="mb-3 flex flex-wrap gap-2">
       {periods.map(value => <Link key={value} href={"/analytics?period=" + value}
         aria-current={period === value ? "page" : undefined}
-        className="rounded-lg border border-line bg-white px-4 py-3 text-sm aria-current:bg-primary aria-current:text-white">
+        className="rounded-lg border border-line bg-white px-4 py-3 text-sm hover:underline aria-[current=page]:bg-primary aria-[current=page]:font-bold aria-[current=page]:text-white">
         {value === "all" ? "Semua waktu" : value + " hari"}
       </Link>)}
     </nav>

@@ -11,11 +11,17 @@ The demo follows one independent agent from a first conversation to a completed 
 
 The API runs Qwen locally. Supabase stores notes, proposals, decisions and tasks. Supabase Cron checks reminders every five minutes. The n8n workflow is an alternative and remains inactive on the demo.
 
-## Before publishing a portfolio release
+## Portfolio material
 
-- Run the current two-account integration test with disposable accounts and verify that another agent cannot approve a proposal. Record the result in the release notes.
-- Finish the date filter for Analytics and check totals across local midnight. Current totals cover all time.
-- Add explicit loading and retry states to the dashboard and pipeline. Check keyboard navigation and mobile layouts with long notes.
-- Record a short walkthrough with synthetic data. Include setup, screenshots and known limitations in the release. A public demo needs a host for inference or a clearly labeled demo mode.
+[Cover](media/cover.png) · [Screenshots](../README.md#inside-the-workspace) · [Walkthrough](media/walkthrough.webm)
+
+The recording uses the production frontend with a local fixture server. All names, counts and proposals are synthetic. The signed-out demo works locally without keys. The connected workspace needs FastAPI and Supabase. AI features also need the local model.
+
+## Verification
+
+- Run the [local checks](../README.md#run-the-checks). The API suite covers midnight in Jakarta at the turn of the year.
+- The [integration workflow](../.github/workflows/crm.yml) starts Supabase and creates two disposable users. It checks database permissions and exercises the CRM in Chromium. Local model inference and the optional demo account have separate test prerequisites.
+- Check keyboard access at 375 px and try a long note on the review screen. Check recovery after an API outage on Overview and Pipeline.
+- Analytics uses paged queries and counts records in FastAPI. This keeps the dashboard logic simple for a small account. Move aggregation into PostgreSQL if account sizes grow.
 
 The MVP excludes automatic WhatsApp delivery, insurance advice, claims processing, payments, a customer portal and team collaboration.

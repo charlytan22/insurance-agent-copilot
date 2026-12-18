@@ -77,7 +77,7 @@ test("pilot users can save a follow-up without exposing it to another agent", as
   await page.goto("/analytics");
   await page.getByRole("link", {name:"7 hari", exact:true}).click();
   await expect(page).toHaveURL(/period=7/);
-  await expect(page.getByText(/\d+ prospek aktif/)).toBeVisible();
+  await expect(page.getByText("1 prospek aktif", {exact:true})).toBeVisible();
   await page.getByRole("link", {name:"Semua waktu"}).click();
   await expect(page.getByText("1 dari 1 jadwal selesai, di luar pembatalan.")).toBeVisible();
   await page.goto("/settings");
