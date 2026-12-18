@@ -2,7 +2,7 @@
 
 [![Insurance Agent Copilot dashboard with the follow-up queue and pipeline](docs/media/cover.png)](docs/media/overview.png)
 
-An agent finishes a call and writes down “Telepon Nadia besok jam 3 sore WIB.” I built this project to see how much of the next step I could automate while keeping the agent in charge. The agent can check the date against the original note, edit the time and approve the callback. Sending a message stays manual.
+I built this CRM for independent insurance agents who keep call notes in one place and reminders in another. After a call, an agent can save a note, check the suggested callback time and approve it without leaving the prospect’s page.
 
 [Watch the short walkthrough (WebM)](docs/media/walkthrough.webm) · [Architecture and database diagrams](docs/architecture.md) · [Product requirements](docs/PRD.md)
 
@@ -10,15 +10,15 @@ An agent finishes a call and writes down “Telepon Nadia besok jam 3 sore WIB.�
 
 These screenshots and the video show the running Next.js app with a simulated API, fictional prospects and a sample AI proposal. The video shows editing a proposed time. It doesn't save a record or run inference.
 
-| [Overview](docs/media/overview.png) | [Prospect search](docs/media/prospects.png) |
+| [Prospect search](docs/media/prospects.png) | [Pipeline](docs/media/pipeline.png) |
 | --- | --- |
-| ![Open calls grouped by urgency](docs/media/overview.png) | ![Scrollable prospect table and archive filter](docs/media/prospects.png) |
-| **Pipeline** | **Analytics** |
-| ![Five stages with a stage selector on each prospect](docs/media/pipeline.png) | ![Stage counts and follow-up completion by period](docs/media/analytics.png) |
+| ![Scrollable prospect table and archive filter](docs/media/prospects.png) | ![Five stages with a stage selector on each prospect](docs/media/pipeline.png) |
 
 One tricky detail was the word “besok” (tomorrow). It means the day after the call, even if the agent opens the note a week later. The review screen keeps the source text visible above the suggested date and time.
 
 ![A call note and the editable callback proposal in Indonesian](docs/media/review.png)
+
+I count follow-ups by due date so that a call scheduled last week for today appears in today's workload. [Analytics](docs/media/analytics.png) shows how many of those calls are done.
 
 ## Run the demo
 

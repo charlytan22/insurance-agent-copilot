@@ -30,6 +30,9 @@ test("375px mobile drawer is keyboard accessible and does not overflow", async (
   await page.goto("/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   const toggle = page.getByRole("button", { name: "Buka menu" });
+  const queueLink = page.getByRole("link", { name: "Lihat antrean" });
+  await expect(queueLink).toBeVisible();
+  expect((await queueLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await toggle.focus();
   await page.keyboard.press("Enter");
   const drawer = page.getByRole("dialog", { name: "Menu navigasi" });

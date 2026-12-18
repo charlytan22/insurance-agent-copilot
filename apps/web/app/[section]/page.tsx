@@ -21,7 +21,7 @@ export async function generateMetadata({params}: Props) {
 async function Pipeline() {
   const leads = (await crm<Lead[]>("leads")).filter(lead => !lead.archived_at);
   return <>
-    <p className="mb-5 text-muted">{leads.length} prospek aktif · <Link className="text-primary underline" href="/workspace">Tambah prospek</Link></p>
+    <p className="mb-5 text-muted">{leads.length} prospek aktif · <Link className="back-link underline" href="/workspace">Tambah prospek</Link></p>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       {keys.map(key => {
         const items = leads.filter(lead => lead.stage === key);
@@ -31,8 +31,8 @@ async function Pipeline() {
           </h2>
           {!items.length && <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted">Belum ada prospek</p>}
           {items.map(lead => <article key={lead.id} className="panel mt-3 p-3">
-            <Link className="block wrap-anywhere font-semibold hover:underline" href={"/workspace/" + lead.id}>{lead.display_name}</Link>
-            <form className="mt-4 grid gap-2" action={moveLead.bind(null,lead.id)}>
+            <Link className="flex min-h-11 items-center wrap-anywhere font-semibold hover:underline" href={"/workspace/" + lead.id}>{lead.display_name}</Link>
+            <form className="mt-1 grid gap-2" action={moveLead.bind(null,lead.id)}>
               <select className="min-h-11 w-full rounded-lg border border-line px-2" name="stage" defaultValue={key} aria-label={"Tahap " + lead.display_name}>
                 {keys.map(k => <option key={k} value={k}>{stages[k]}</option>)}
               </select>

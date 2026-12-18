@@ -11,7 +11,7 @@ export default async function LeadPage({params}: {params: Promise<{id:string}>})
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [{lead,notes,tasks,artifacts},zone] = await Promise.all([crm<Detail>("leads/"+id), agentZone()]);
   const submit = updateLead.bind(null,id);
-  return <><Link href="/workspace">← Workspace</Link><header className="page-heading"><h1>{lead.display_name}</h1></header>
+  return <><Link className="back-link" href="/workspace">← Workspace</Link><header className="page-heading"><h1>{lead.display_name}</h1></header>
     <div className="dashboard-grid"><section className="panel crm-card"><h2>Riwayat interaksi</h2>
       {notes.map(n => <article key={n.id}><small>{dateLabel(n.occurred_at,zone)} · {n.channel}</small><p>{n.body}</p>
         {!lead.archived_at && <Assistant lead={id} note={n.id} length={n.body.length}

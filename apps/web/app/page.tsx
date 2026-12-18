@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import Loading from "./loading-data";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, Clock3, Users, Workflow } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, Users, Workflow } from "lucide-react";
 import Link from "next/link";
-import { buttonClass } from "@/components/ui/button";
 import { followUpStatus, leads as demoLeads, stageTone, stages } from "@/lib/fixtures";
 
 import { agentZone, crm, dateLabel, hasSession, taskBucket, type Lead, type QueueItem } from "@/lib/crm";
@@ -57,14 +56,10 @@ async function Dashboard() {
 
   return (
     <>
-      <section className="hero" aria-labelledby="overview-title">
-        <div className="hero-content">
-          <p className="hero-kicker"><CalendarDays size={15} aria-hidden="true" /> Ringkasan kerja</p>
-          <h1 id="overview-title">Overview agen</h1>
-          <p>Lihat prospek yang perlu dihubungi dan follow-up berikutnya.</p>
-          <Link className={buttonClass("primary")} href="#antrean">Lihat antrean <ArrowDownRight size={17} aria-hidden="true" /></Link>
-        </div>
-      </section>
+      <header className="page-heading flex flex-wrap items-center justify-between gap-2">
+        <h1>Overview agen</h1>
+        <Link className="back-link" href="#antrean">Lihat antrean</Link>
+      </header>
 
       <section className="stats-grid" aria-label="Ringkasan prospek dan follow-up">
         {stats.map(({ label, value, note, icon: Icon, tone }) => (

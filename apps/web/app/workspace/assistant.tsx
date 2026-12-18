@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Sparkles } from "lucide-react";
 import { stages } from "@/lib/fixtures";
 import type { Proposal } from "@/lib/crm";
 import { aiAction } from "./actions";
@@ -10,7 +9,7 @@ type Context = {lead: string; note: string};
 export function Assistant({lead, note, items, length}: Context & {items: Proposal[]; length: number}) {
   const [error, action, pending] = useActionState(aiAction.bind(null,lead,note),"");
   return <div className="mt-3">
-    <strong className="flex items-center gap-2 text-primary"><Sparkles size={16}/>Asisten AI lokal</strong>
+    <strong className="text-primary">Asisten AI lokal</strong>
     {length > 1500 ? <p>Pilih catatan hingga 1.500 karakter.</p> :
       <form action={action} className="!flex flex-wrap">
         <button disabled={pending} name="action" value="extraction">Ekstrak data</button>

@@ -20,7 +20,21 @@ body {
 }
 
 a, button, input { -webkit-tap-highlight-color: transparent; }
-button { cursor: pointer; }
+button:enabled, select:enabled, summary, input[type=checkbox]:enabled { cursor: pointer; }
+button:enabled:active { transform: translateY(1px); }
+button:enabled:hover { text-decoration: underline; }
+button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
+button:disabled, .crm-card button:disabled, .page-heading form button:disabled {
+  background: #e8e6ee;
+  color: #514c60;
+  border: 1px dashed #898396;
+}
+.crm-card summary { min-height: 44px; padding-block: 12px; }
+.crm-card a, .panel-link, .back-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
 
 :focus-visible {
   outline: 2px solid var(--color-primary);
@@ -120,58 +134,14 @@ button { cursor: pointer; }
 .demo-label span { width: 6px; height: 6px; border-radius: 50%; background: #7457c9; }
 .content { max-width: 1380px; min-width: 0; margin: 0 auto; padding: 27px 30px 40px; }
 
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: 29px 31px 32px;
-  border: 1px solid #e5dcfa;
-  border-radius: 17px;
-  background: linear-gradient(108deg, #f7f2ff 4%, #eee7fc 57%, #e2d6fa);
-}
-.hero::before, .hero::after {
-  position: absolute;
-  z-index: -1;
-  content: "";
-  pointer-events: none;
-  border-radius: 100%;
-}
-.hero::before {
-  width: 460px;
-  height: 245px;
-  right: -95px;
-  bottom: -122px;
-  transform: rotate(-31deg);
-  border: 1px solid #b498ec6b;
-  background: linear-gradient(145deg, #dbcaf747, #b098ed75);
-  box-shadow: -25px -23px 0 #f0e6ff58, -50px -48px 0 #fff4;
-}
-.hero::after {
-  width: 389px;
-  height: 156px;
-  right: -109px;
-  top: -55px;
-  transform: rotate(-26deg);
-  border: 1px solid #fbf8ffb3;
-  box-shadow: 0 23px 0 #f8f3ff44, 0 46px 0 #f8f3ff35;
-}
-.hero-content { max-width: 520px; }
-.hero-kicker {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #5136a3;
-  font-weight: 700;
-}
-.hero h1, .page-heading h1, .placeholder h1 {
+.page-heading h1, .placeholder h1 {
   margin: 6px 0 8px;
   font-size: clamp(1.95rem, 3.6vw, 2.65rem);
   line-height: 1.16;
   letter-spacing: -.05em;
   font-weight: 750;
 }
-.hero p:not(.hero-kicker), .page-heading p { color: #504462; font-size: 14px; }
-.hero a { margin-top: 21px; }
+.page-heading p { color: #504462; font-size: 14px; }
 
 .stats-grid {
   display: grid;
@@ -282,9 +252,6 @@ button { cursor: pointer; }
   .mobile-menu { display: inline-grid; margin-left: -9px; }
   .topbar { min-height: 60px; padding: 6px 17px; }
   .content { padding: 17px 15px 25px; }
-  .hero { padding: 22px 18px; }
-  .hero::before { right: -240px; }
-  .hero::after { right: -265px; }
   .stats-grid { gap: 8px; margin-top: 12px; }
   .stat-card { gap: 8px; padding: 10px; }
   .stat-card .tile-icon { width: 30px; height: 30px; }
