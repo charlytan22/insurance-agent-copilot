@@ -40,6 +40,18 @@ test("local AI only applies reviewed fields and never sends a draft", async ({pa
     await page.getByText("Ekstrak data").click();
     await page.getByText("Buang",{exact:true}).click({timeout:75000});
     await expect(page.getByText("Tinjau usulan AI")).toHaveCount(0,{timeout:20000});
+    await page.getByLabel("Catatan interaksi").fill("Tolong telepon kembali besok jam 3 sore WIB.");
+    await page.getByText("Simpan catatan").click();
+    const note = page.locator("article").filter({hasText:"besok jam 3 sore WIB"});
+    await note.getByText("Usulkan jadwal").click();
+    await expect(note.getByLabel("Jam usulan")).toHaveValue("15:00",{timeout:75000});
+    await expect(note.getByLabel("Tanggal usulan")).not.toHaveValue("");
+    await expect(page.getByText("Belum ada jadwal.")).toBeVisible();
+    await note.getByLabel("Tindakan usulan").fill(name + " call");
+    await note.getByText("Setujui jadwal").click();
+    await expect(page.getByRole("heading",{name:name + " call"})).toBeVisible({timeout:20000});
+    await page.goto("/follow-ups");
+    await expect(page.getByRole("link",{name:name + " call"})).toHaveCount(1);
   } finally {
     await page.goto(detail);
     if (await page.getByRole("heading",{name,exact:true}).count()) {

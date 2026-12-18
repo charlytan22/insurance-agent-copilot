@@ -69,6 +69,16 @@ Qwen runs on the FastAPI host. It reads one selected note of up to 1,500 charact
 
 If the model is missing or times out, manual CRM features remain available. The optional Playwright AI test needs `CRM_AI_EMAIL` and `CRM_AI_PASSWORD` for a disposable account. It creates and archives a synthetic lead.
 
+### Turn a note into a follow-up
+
+Save “Tolong telepon kembali besok jam 3 sore WIB.” Select **Usulkan jadwal** under the note. Qwen classifies the action. The API reads the date and time from the text, using the note’s timestamp as the reference for “besok” and “lusa”. It uses the agent’s time zone unless the note says WIB, WITA or WIT.
+
+Check the action, date, time and zone before selecting **Setujui jadwal**. The task then appears under **Follow-up**. Repeating the approval returns the same task. **Buang** closes the suggestion without scheduling anything.
+
+The parser handles a single appointment. “Besok pagi” leaves the hour blank. Fill in missing details yourself. A past deadline cannot be approved. Apply `20261218000200_ai_schedule.sql` before using this feature.
+
+See [portfolio scope and remaining work](docs/portfolio.md).
+
 ## Run the checks
 
 ```powershell

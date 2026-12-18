@@ -3,17 +3,23 @@
 import { cookies } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { crm, sessionCookie, type Lead } from "@/lib/crm";
+import { agentZone, crm, sessionCookie, type Lead } from "@/lib/crm";
 
 const field = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 export async function aiAction(lead: string, note: string, _previous: string, form: FormData) {
   void _previous;
   const path = "leads/" + uuid(lead) + "/ai";
   const action = field(form,"action");
-  const generating = action === "extraction" || action === "message_draft";
+  const generating = action === "schedule" || action === "extraction" || action === "message_draft";
   try {
     if (generating) {
-      await crm(path, "POST", {note_id: uuid(note), kind: action});
+      const zone = action === "schedule" ? await agentZone() : undefined;
+      await crm(path, "POST", {note_id: uuid(note), kind: action, zone});
+    } else if (action === "approve_schedule") {
+      await crm(path + "/" + uuid(field(form, "artifact")) + "/schedule", "POST", {
+        title: field(form, "title"), zone: field(form, "zone"),
+        local: field(form, "date") + "T" + field(form, "time"),
+      });
     } else {
       const edits: Record<string,string> = {};
       if (action === "approved") {
@@ -29,6 +35,9 @@ export async function aiAction(lead: string, note: string, _previous: string, fo
     }
   } catch (error) {
     unstable_rethrow(error);
+    if (action === "approve_schedule") {
+      return "Periksa judul dan waktu. Pilih jadwal mendatang yang belum ada di antrean.";
+    }
     if (action === "message_draft") {
       return "Draf belum bisa dibuat. Coba catatan singkat berisi agenda dan waktu yang disepakati, atau tulis pesan sendiri.";
     }

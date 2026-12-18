@@ -5,13 +5,15 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import NaiveDatetime, BaseModel, ConfigDict, Field, ValidationError
 
+from app.schedule import instant, suggestion
 from app.crm import Stage, rows, session
 
 router = APIRouter(prefix="/crm/leads/{lead_id}/ai")
@@ -31,9 +33,21 @@ class Facts(BaseModel):
     contact: str = Field(max_length=500)
 
 
+class Agenda(BaseModel):
+    action: Literal["call", "meeting", "send", "chat", "other"]
+
+
+class Approval(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=300)
+    local: NaiveDatetime
+    zone: str = Field(min_length=1, max_length=80)
+
+
 class Request(BaseModel):
     note_id: UUID
-    kind: Literal["extraction", "message_draft"]
+    kind: Literal["extraction", "message_draft", "schedule"]
+    zone: str = Field(default="UTC", max_length=80)
 
 
 class Edits(BaseModel):
@@ -44,15 +58,15 @@ class Edits(BaseModel):
     message: str | None = Field(None, min_length=1, max_length=2000)
 
 
-def infer(note: str, draft: bool = False) -> Facts | Draft:
-    schema = Draft if draft else Facts
+def infer(note: str, draft: bool = False, agenda: bool = False) -> Facts | Draft | Agenda:
+    schema = Agenda if agenda else Draft if draft else Facts
     model = Path(os.getenv("LLM_MODEL") or ROOT / ".venv/qwen.gguf")
     if not model.is_file():
         raise HTTPException(503, "Model lokal belum tersedia.")
     try:
         output = subprocess.run(
             [sys.executable, "-I", str(WORKER)], timeout=60, check=True, capture_output=True,
-            input=json.dumps({"note": note, "model": str(model.resolve()), "draft": draft, "schema": schema.model_json_schema()}).encode(),
+            input=json.dumps({"note": note, "model": str(model.resolve()), "draft": draft, "agenda": agenda, "schema": schema.model_json_schema()}).encode(),
             env={k: v for k, v in os.environ.items() if k.upper() in {
                 "PATH", "SYSTEMROOT", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "HOME"
             }},
@@ -136,7 +150,7 @@ async def generate(lead_id: UUID, item: Request, context=Depends(session)):
     client, owner = context
     source = await rows(client, "interactions", params={
         "id": f"eq.{item.note_id}", "agent_id": f"eq.{owner}", "lead_id": f"eq.{lead_id}",
-        "select": "body,leads!inner(id)", "leads.archived_at": "is.null",
+        "select": "body,occurred_at,leads!inner(id)", "leads.archived_at": "is.null",
     })
     if not source:
         raise HTTPException(404, "Catatan tidak tersedia.")
@@ -149,11 +163,31 @@ async def generate(lead_id: UUID, item: Request, context=Depends(session)):
     if draft:
         note = draft_context(note)
     async with slot:
-        facts = await asyncio.to_thread(infer, note, draft)
+        facts = await asyncio.to_thread(infer, note, draft, item.kind == "schedule")
+    if isinstance(facts, Agenda):
+        titles = {
+            "call": "Telepon kembali", "meeting": "Pertemuan dengan prospek",
+            "send": "Kirim dokumen", "chat": "Hubungi lewat pesan", "other": "Follow-up",
+        }
+        occurred = datetime.fromisoformat(source[0]["occurred_at"])
+        data = {"schedule": suggestion(note, occurred, item.zone, titles[facts.action])}
+    else:
+        data = proposal(note, facts)
     return (await rows(client, "ai_artifacts", "POST", data={
         "agent_id": owner, "lead_id": str(lead_id), "source_interaction_id": str(item.note_id),
-        "kind": item.kind, "proposal": proposal(note, facts),
+        "kind": "extraction" if item.kind == "schedule" else item.kind, "proposal": data,
     }))[0]
+
+
+@router.post("/{artifact}/schedule")
+async def approve_schedule(lead_id: UUID, artifact: UUID, item: Approval, context=Depends(session)):
+    due = instant(item.local, item.zone)
+    if due <= datetime.now(timezone.utc):
+        raise HTTPException(422, "Pilih waktu yang akan datang.")
+    return await rows(context[0], "rpc/approve_schedule", "POST", data={
+        "artifact": str(artifact), "prospect": str(lead_id), "task_title": item.title,
+        "deadline": due.isoformat(),
+    })
 
 
 @router.post("/{artifact}/{decision}")

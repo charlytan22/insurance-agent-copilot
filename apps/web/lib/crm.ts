@@ -38,7 +38,7 @@ export type QueueItem = Task & {
 export type Proposal = {
   id: string; source_interaction_id: string;
   kind: "extraction" | "message_draft"; status: "pending_review" | "approved";
-  proposal: {display_name?: string; contact?: string; stage?: string; message?: string; reviewed?: {message?: string}};
+  proposal: {schedule?: {title: string; date: string; time: string; zone: string}; display_name?: string; contact?: string; stage?: string; message?: string; reviewed?: {message?: string}};
 };
 export type Detail = { lead: Lead; tasks: Task[]; artifacts: Proposal[]; notes: {id: string; occurred_at: string; channel: string; body: string}[] };
 export type Preferences = {timezone: string; reminders_enabled: boolean};
